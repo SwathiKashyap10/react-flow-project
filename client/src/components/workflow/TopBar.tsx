@@ -29,7 +29,8 @@ export const TopBar = () => {
   const handleExport = () => {
     const data = {
       nodes: store.nodes,
-      edges: store.edges
+      edges: store.edges,
+      variables: store.variables
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);

@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/workflow/Sidebar";
 import { Canvas } from "@/components/workflow/Canvas";
 import { ConfigPanel } from "@/components/workflow/ConfigPanel";
 import { LogPanel } from "@/components/workflow/LogPanel";
+import { VariablesPanel } from "@/components/workflow/VariablesPanel";
 
 export default function Home() {
   return (
@@ -22,7 +23,10 @@ export default function Home() {
           
           {/* Center Area - Canvas & Logs */}
           <ResizablePanel defaultSize={65} className="flex flex-col">
-            <ResizablePanelGroup direction="vertical">
+            {/* Variables Panel */}
+            <VariablesPanel />
+            
+            <ResizablePanelGroup direction="vertical" className="flex-1">
               
               {/* Canvas */}
               <ResizablePanel defaultSize={75} minSize={30}>

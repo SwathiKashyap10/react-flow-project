@@ -16,8 +16,8 @@ import { NodeType } from '@/lib/schema';
 
 const nodeTypes = {
   trigger: CustomNode,
-  action: CustomNode,
   condition: CustomNode,
+  alert: CustomNode,
 };
 
 const Flow = () => {

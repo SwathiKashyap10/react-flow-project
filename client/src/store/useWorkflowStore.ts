@@ -16,9 +16,16 @@ import { NodeData } from '@/lib/schema';
 import { validateWorkflow, topologicalSort, evaluateExpression } from '@/lib/engine';
 import { v4 as uuidv4 } from 'uuid';
 
+export interface WorkflowVariable {
+  id: string;
+  name: string;
+  value: any;
+}
+
 interface WorkflowState {
   nodes: Node<NodeData>[];
   edges: Edge[];
+  variables: WorkflowVariable[];
   logs: string[];
   isRunning: boolean;
   isValid: boolean;
@@ -38,8 +45,12 @@ interface WorkflowState {
   validate: () => boolean;
   runSimulation: () => Promise<void>;
   resetStatus: () => void;
-  importState: (state: { nodes: Node<NodeData>[], edges: Edge[] }) => void;
+  importState: (state: { nodes: Node<NodeData>[], edges: Edge[], variables: WorkflowVariable[] }) => void;
   clearAll: () => void;
+  addVariable: (name: string, value: any) => void;
+  updateVariable: (id: string, name: string, value: any) => void;
+  deleteVariable: (id: string) => void;
+  getVariablesContext: () => Record<string, any>;
 }
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -50,6 +61,7 @@ export const useWorkflowStore = create<WorkflowState>()(
       (set, get) => ({
         nodes: [],
         edges: [],
+        variables: [],
         logs: [],
         isRunning: false,
         isValid: false,
@@ -133,8 +145,40 @@ export const useWorkflowStore = create<WorkflowState>()(
           });
         },
 
+        addVariable: (name, value) => {
+          set({
+            variables: [...get().variables, {
+              id: uuidv4(),
+              name,
+              value
+            }]
+          });
+        },
+
+        updateVariable: (id, name, value) => {
+          set({
+            variables: get().variables.map((v) =>
+              v.id === id ? { ...v, name, value } : v
+            )
+          });
+        },
+
+        deleteVariable: (id) => {
+          set({
+            variables: get().variables.filter((v) => v.id !== id)
+          });
+        },
+
+        getVariablesContext: () => {
+          const context: Record<string, any> = {};
+          get().variables.forEach((v) => {
+            context[v.name] = v.value;
+          });
+          return context;
+        },
+
         runSimulation: async () => {
-          const { nodes, edges, validate, addLog, updateNodeData, resetStatus } = get();
+          const { nodes, edges, validate, addLog, updateNodeData, resetStatus, getVariablesContext } = get();
           
           if (!validate()) {
             addLog("Validation failed. Cannot run simulation.");
@@ -144,6 +188,11 @@ export const useWorkflowStore = create<WorkflowState>()(
           set({ isRunning: true });
           resetStatus();
           addLog("Starting workflow execution...");
+          
+          const variablesContext = getVariablesContext();
+          if (Object.keys(variablesContext).length > 0) {
+            addLog(`Variables: ${JSON.stringify(variablesContext)}`);
+          }
 
           const sortedNodeIds = topologicalSort(nodes, edges);
           let conditionResult = true; // Track if last condition was true
@@ -172,7 +221,7 @@ export const useWorkflowStore = create<WorkflowState>()(
                 if (!expression) {
                   throw new Error('No expression defined');
                 }
-                conditionResult = evaluateExpression(expression);
+                conditionResult = evaluateExpression(expression, variablesContext);
                 updateNodeData(nodeId, { status: 'success' });
                 addLog(`✓ Condition evaluated: "${expression}" = ${conditionResult}`);
               } 
@@ -205,24 +254,31 @@ export const useWorkflowStore = create<WorkflowState>()(
         },
 
         importState: (state) => {
-          set({ nodes: state.nodes, edges: state.edges, logs: [], selectedNodeId: null });
+          set({ 
+            nodes: state.nodes, 
+            edges: state.edges, 
+            variables: state.variables || [],
+            logs: [], 
+            selectedNodeId: null 
+          });
           get().validate();
         },
 
         clearAll: () => {
-          set({ nodes: [], edges: [], logs: [], selectedNodeId: null, isValid: false, validationErrors: [] });
+          set({ nodes: [], edges: [], variables: [], logs: [], selectedNodeId: null, isValid: false, validationErrors: [] });
         }
       }),
       {
         name: 'workflow-storage',
         partialize: (state) => ({ 
           nodes: state.nodes.map(n => ({...n, data: {...n.data, status: 'idle'}})), 
-          edges: state.edges 
-        }), // Only persist nodes and edges, reset statuses
+          edges: state.edges,
+          variables: state.variables 
+        }), // Persist nodes, edges, and variables
       }
     ),
     {
-      partialize: (state) => ({ nodes: state.nodes, edges: state.edges }), // Only track nodes/edges in history
+      partialize: (state) => ({ nodes: state.nodes, edges: state.edges, variables: state.variables }), // Only track nodes/edges/variables in history
     }
   )
 );
