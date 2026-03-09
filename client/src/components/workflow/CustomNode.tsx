@@ -1,18 +1,24 @@
 import { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
 import { NodeData } from '@/lib/schema';
-import { Play, Zap, Split, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Play, AlertCircle, GitBranch, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 
 const iconMap = {
-  trigger: <Play className="w-4 h-4 text-[hsl(var(--node-trigger))]" />,
-  action: <Zap className="w-4 h-4 text-[hsl(var(--node-action))]" />,
-  condition: <Split className="w-4 h-4 text-[hsl(var(--node-condition))]" />
+  trigger: <Play className="w-4 h-4 text-blue-600 dark:text-blue-400" />,
+  alert: <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
+  condition: <GitBranch className="w-4 h-4 text-purple-600 dark:text-purple-400" />
 };
 
 const borderMap = {
-  trigger: "border-[hsl(var(--node-trigger))]/30",
-  action: "border-[hsl(var(--node-action))]/30",
-  condition: "border-[hsl(var(--node-condition))]/30"
+  trigger: "border-blue-200 dark:border-blue-900/50",
+  alert: "border-amber-200 dark:border-amber-900/50",
+  condition: "border-purple-200 dark:border-purple-900/50"
+};
+
+const bgMap = {
+  trigger: "bg-blue-50 dark:bg-blue-950/30",
+  alert: "bg-amber-50 dark:bg-amber-950/30",
+  condition: "bg-purple-50 dark:bg-purple-950/30"
 };
 
 const CustomNode = ({ data, selected }: NodeProps<NodeData>) => {
@@ -20,10 +26,10 @@ const CustomNode = ({ data, selected }: NodeProps<NodeData>) => {
 
   return (
     <div className={`
-      relative min-w-[180px] bg-card rounded-xl border-2 transition-all duration-300
+      relative min-w-[180px] rounded-xl border-2 transition-all duration-300
       ${selected ? 'border-primary ring-4 ring-primary/20 shadow-lg' : borderMap[data.type] || 'border-border shadow-sm'}
       ${status === 'running' ? 'ring-2 ring-blue-400 animate-pulse' : ''}
-      ${status === 'success' ? 'border-green-500 bg-green-50/50 dark:bg-green-950/20' : ''}
+      ${status === 'success' ? 'border-green-500 bg-green-50 dark:bg-green-950/20' : bgMap[data.type] || 'bg-card'}
       ${status === 'error' ? 'border-destructive bg-destructive/5' : ''}
     `}>
       {/* Node Header */}

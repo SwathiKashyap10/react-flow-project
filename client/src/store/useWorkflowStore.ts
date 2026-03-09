@@ -13,7 +13,7 @@ import {
   OnConnect
 } from '@xyflow/react';
 import { NodeData } from '@/lib/schema';
-import { validateWorkflow, topologicalSort } from '@/lib/engine';
+import { validateWorkflow, topologicalSort, evaluateExpression } from '@/lib/engine';
 import { v4 as uuidv4 } from 'uuid';
 
 interface WorkflowState {
@@ -146,6 +146,7 @@ export const useWorkflowStore = create<WorkflowState>()(
           addLog("Starting workflow execution...");
 
           const sortedNodeIds = topologicalSort(nodes, edges);
+          let conditionResult = true; // Track if last condition was true
           let executionFailed = false;
 
           for (const nodeId of sortedNodeIds) {
@@ -155,26 +156,50 @@ export const useWorkflowStore = create<WorkflowState>()(
             if (!node) continue;
 
             updateNodeData(nodeId, { status: 'running' });
-            addLog(`Executing node: ${node.data.label} (${node.data.type})`);
+            addLog(`Executing: ${node.data.label}`);
             
-            // Simulate work
-            await sleep(1000);
+            // Simulate processing time
+            await sleep(800);
 
-            // Simulate conditional failure based on config
-            if (node.data.config?.shouldFail) {
-              updateNodeData(nodeId, { status: 'error', error: "Simulated failure via config" });
-              addLog(`Error in node ${node.data.label}: Simulated failure`);
+            try {
+              if (node.data.type === 'trigger') {
+                updateNodeData(nodeId, { status: 'success' });
+                addLog(`✓ Trigger started`);
+                conditionResult = true;
+              } 
+              else if (node.data.type === 'condition') {
+                const expression = node.data.config?.expression || '';
+                if (!expression) {
+                  throw new Error('No expression defined');
+                }
+                conditionResult = evaluateExpression(expression);
+                updateNodeData(nodeId, { status: 'success' });
+                addLog(`✓ Condition evaluated: "${expression}" = ${conditionResult}`);
+              } 
+              else if (node.data.type === 'alert') {
+                // Only show alert if condition was true (or if there's no prior condition)
+                const message = conditionResult 
+                  ? (node.data.config?.message || 'Action executed') 
+                  : (node.data.config?.falseMessage || 'Condition was not met');
+                
+                updateNodeData(nodeId, { status: 'success' });
+                addLog(`✓ Alert: "${message}"`);
+                
+                // Show browser alert
+                alert(message);
+              }
+            } catch (err) {
+              const errorMsg = err instanceof Error ? err.message : 'Unknown error';
+              updateNodeData(nodeId, { status: 'error', error: errorMsg });
+              addLog(`✗ Error: ${errorMsg}`);
               executionFailed = true;
-            } else {
-              updateNodeData(nodeId, { status: 'success' });
-              addLog(`Completed node: ${node.data.label}`);
             }
           }
 
           if (executionFailed) {
-            addLog("Workflow execution terminated with errors.");
+            addLog("❌ Workflow execution failed.");
           } else {
-            addLog("Workflow execution completed successfully.");
+            addLog("✅ Workflow execution completed successfully.");
           }
           set({ isRunning: false });
         },

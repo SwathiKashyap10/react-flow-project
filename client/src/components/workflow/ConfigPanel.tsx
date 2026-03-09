@@ -3,8 +3,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
-import { Settings2, Trash2, Info } from 'lucide-react';
+import { Settings2, Trash2 } from 'lucide-react';
 
 export const ConfigPanel = () => {
   const { selectedNodeId, nodes, updateNodeData, deleteNode } = useWorkflowStore();
@@ -67,75 +66,55 @@ export const ConfigPanel = () => {
           <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Properties</Label>
           
           {data.type === 'trigger' && (
-            <div className="space-y-4 bg-muted/20 p-4 rounded-xl border border-border/50">
-              <div className="space-y-2">
-                <Label htmlFor="endpoint">Webhook Endpoint</Label>
-                <Input 
-                  id="endpoint" 
-                  readOnly 
-                  value={`https://api.example.com/hooks/${selectedNode.id.slice(0,8)}`} 
-                  className="font-mono text-xs text-muted-foreground"
-                />
-              </div>
-            </div>
-          )}
-
-          {data.type === 'action' && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="url">API Endpoint URL</Label>
-                <Input 
-                  id="url" 
-                  placeholder="https://api.service.com/v1/resource"
-                  value={config.url || ''}
-                  onChange={(e) => updateNodeData(selectedNode.id, { config: { ...config, url: e.target.value }})}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="payload">Payload (JSON)</Label>
-                <Textarea 
-                  id="payload" 
-                  placeholder="{}" 
-                  className="font-mono text-sm h-32 resize-none"
-                  value={config.payload || ''}
-                  onChange={(e) => updateNodeData(selectedNode.id, { config: { ...config, payload: e.target.value }})}
-                />
-              </div>
+            <div className="space-y-4 bg-blue-50 dark:bg-blue-950/20 p-4 rounded-xl border border-blue-200 dark:border-blue-900/50">
+              <p className="text-sm text-muted-foreground">
+                This node starts the workflow. No configuration needed.
+              </p>
             </div>
           )}
 
           {data.type === 'condition' && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="expression">Expression</Label>
+                <Label htmlFor="expression">Logical Expression</Label>
                 <Input 
                   id="expression" 
-                  placeholder="data.value > 100"
+                  placeholder="e.g., age > 18 or score >= 50"
                   className="font-mono text-sm"
                   value={config.expression || ''}
                   onChange={(e) => updateNodeData(selectedNode.id, { config: { ...config, expression: e.target.value }})}
                 />
               </div>
+              <p className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-lg">
+                Examples: <code className="font-mono">age &gt; 18</code>, <code className="font-mono">score &gt;= 50</code>, <code className="font-mono">temperature &lt; 30</code>
+              </p>
             </div>
           )}
 
-          {/* Simulation Tools */}
-          <div className="pt-4 mt-6 border-t space-y-4">
-            <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-              <Info className="w-3 h-3" /> Simulation Settings
-            </Label>
-            <div className="flex items-center justify-between bg-muted/30 p-3 rounded-lg border">
-              <div className="space-y-0.5">
-                <Label className="text-sm">Force Error State</Label>
-                <p className="text-xs text-muted-foreground">Simulate failure during run</p>
+          {data.type === 'alert' && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="message">Alert Message</Label>
+                <Textarea 
+                  id="message" 
+                  placeholder="Message to show when alert is triggered"
+                  className="font-medium text-sm h-24 resize-none"
+                  value={config.message || ''}
+                  onChange={(e) => updateNodeData(selectedNode.id, { config: { ...config, message: e.target.value }})}
+                />
               </div>
-              <Switch 
-                checked={config.shouldFail || false}
-                onCheckedChange={(checked) => updateNodeData(selectedNode.id, { config: { ...config, shouldFail: checked }})}
-              />
+              <div className="space-y-2">
+                <Label htmlFor="falsemsg">Message if Condition is False</Label>
+                <Textarea 
+                  id="falsemsg" 
+                  placeholder="Message to show if previous condition was false (optional)"
+                  className="font-medium text-sm h-20 resize-none"
+                  value={config.falseMessage || ''}
+                  onChange={(e) => updateNodeData(selectedNode.id, { config: { ...config, falseMessage: e.target.value }})}
+                />
+              </div>
             </div>
-          </div>
-
+          )}
         </div>
       </div>
     </div>

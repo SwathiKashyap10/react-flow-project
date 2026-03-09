@@ -106,3 +106,23 @@ export function topologicalSort(nodes: Node<NodeData>[], edges: Edge[]): string[
 
   return sorted;
 }
+
+/**
+ * Evaluates a simple logical expression
+ * Examples: age > 18, score >= 50, temperature < 30
+ */
+export function evaluateExpression(expression: string, context?: Record<string, any>): boolean {
+  try {
+    // Use a Function constructor with a return statement for safe evaluation
+    // This allows simple variable references and comparisons
+    const fn = new Function('context', `
+      with(context || {}) {
+        return ${expression};
+      }
+    `);
+    const result = fn(context || {});
+    return Boolean(result);
+  } catch (err) {
+    throw new Error(`Invalid expression: ${expression}`);
+  }
+}

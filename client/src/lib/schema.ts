@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const nodeTypeSchema = z.enum(["trigger", "action", "condition"]);
+export const nodeTypeSchema = z.enum(["trigger", "condition", "alert"]);
 
 export const nodeStatusSchema = z.enum(["idle", "running", "success", "error"]);
 
