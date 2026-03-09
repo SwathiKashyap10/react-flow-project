@@ -1,18 +1,14 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// Frontend-only app, no database tables required.
+// Defining types for Zustand store and React Flow
+
+export const nodeDataSchema = z.object({
+  label: z.string(),
+  type: z.enum(["trigger", "action", "condition"]),
+  config: z.record(z.any()).optional(),
+  status: z.enum(["idle", "running", "success", "error"]).optional(),
+  error: z.string().optional()
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
-
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type NodeData = z.infer<typeof nodeDataSchema>;
